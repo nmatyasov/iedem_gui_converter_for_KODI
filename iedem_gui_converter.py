@@ -6,6 +6,8 @@ from tkinter import messagebox
 from requests import get
 from requests import exceptions
 import webbrowser
+import re
+from pathlib import Path
 
 
 # функция вывода changelog при нажатии на версию
@@ -58,7 +60,8 @@ def dwnld_all_channel():
         n += 1
    
    # читаем файл моих каналов
-    with open('favorits.txt', 'r', encoding='utf-8') as fl:
+    fav_path = Path(__file__).parent / 'favorits.txt'
+    with open(fav_path, 'r', encoding='utf-8') as fl:
       my_channel_list=fl.read().splitlines()
       fl.close() 
    
@@ -92,14 +95,24 @@ def convert_playlist():
     # каждый необходимый "тег" добавляем в словарь
     for playlist_line_2 in playlist_list:
         if '#EXTINF' in playlist_line_2:
-            temp_dict['tvg-name'] = playlist_line_2.split(',')[1].strip()
             temp_dict['tvg-rec'] = playlist_line_2.split(',')[0][10:]
+            # если в #EXTINF есть атрибут tvg-name="...", берем имя канала из него,
+            # иначе - из текста после запятой
+            tvg_name_match = re.search(r'tvg-name="([^"]*)"', playlist_line_2)
+            if tvg_name_match:
+                temp_dict['tvg-name'] = tvg_name_match.group(1).strip()
+            else:
+                temp_dict['tvg-name'] = playlist_line_2.split(',')[1].strip()
             temp_dict['tvg-logo'] = 'https://tv.sdckz.com/logo/' + temp_dict['tvg-name'].replace(' ', '') + '.png'
         elif '#EXTGRP' in playlist_line_2:
             temp_dict['group-title'] = playlist_line_2.replace('#EXTGRP:', '').strip()
-        elif 'http' in playlist_line_2:
+        elif playlist_line_2.strip().startswith('http'):
+            # ссылка может содержать http в атрибутах (например #EXTM3U url-tvg="http://..."),
+            # поэтому проверяем, что строка начинается именно с ссылки
             temp_dict['link'] = playlist_line_2.strip()
-            json_list.append(temp_dict)
+            # запись считаем каналом только если у неё уже есть имя (защита от неполных данных)
+            if 'tvg-name' in temp_dict:
+                json_list.append(temp_dict)
             temp_dict = {}
 
     # получаем статус checkbutton всех групп
@@ -191,10 +204,15 @@ def convert_playlist():
     # del group_edited_list[0]
     finish_fav_list_both = pre_finish_fav_list + group_edited_list
 
-    # создаем конечный плейлист в файл
-    with open('pl.m3u8', 'w', encoding='utf-8') as fin_file:
+    # создаем конечный плейлист в файл (рядом со скриптом, вне зависимости от рабочей директории)
+    out_path = Path(__file__).parent / 'pl.m3u8'
+    with open(out_path, 'w', encoding='utf-8') as fin_file:
         for j in finish_fav_list_both:
             fin_file.write(j + '\n')
+
+    # сообщаем пользователю, куда сохранен файл
+    messagebox.showinfo('Готово', f'Плейлист сохранен в файл:\n{out_path}\n'
+                                  f'Каналов в плейлисте: {len(finish_fav_list_both) - 1}')
 
 
 # создаем интерфейс с названием и указываем, чтобы размер окна был фиксированным
@@ -214,6 +232,36 @@ ttk.Label(mainframe, text='Введите ссылку на плейлист:', 
 mp3u_entry = ttk.Entry(mainframe, width=98)
 mp3u_entry.grid(column=0, row=1, sticky=W, columnspan=6)
 mp3u_entry.focus()
+
+
+# функция вставки из буфера обмена (Ctrl+V, Shift+Insert, клик правой кнопкой)
+def paste_from_clipboard(event=None):
+    try:
+        clipboard_text = root.clipboard_get()
+    except TclError:
+        # в буфере обмена ничего нет
+        return
+    # удаляем пробелы и переносы строк, чтобы вставить корректную ссылку
+    mp3u_entry.delete(0, END)
+    mp3u_entry.insert(0, clipboard_text.strip())
+    return 'break'
+
+
+mp3u_entry.bind('<Control-v>', paste_from_clipboard)
+mp3u_entry.bind('<<Paste>>', paste_from_clipboard)
+mp3u_entry.bind('<Shift-Insert>', paste_from_clipboard)
+
+# контекстное меню поля ввода (правая кнопка мыши)
+entry_menu = Menu(root, tearoff=0)
+entry_menu.add_command(label='Вставить', command=paste_from_clipboard)
+entry_menu.add_command(label='Очистить', command=lambda: mp3u_entry.delete(0, END))
+
+
+def show_entry_menu(event):
+    entry_menu.tk_popup(event.x_root, event.y_root)
+
+
+mp3u_entry.bind('<Button-3>', show_entry_menu)
 
 ttk.Label(mainframe, text='Выберите группы, которые необходимо исключить:', font=font_bold)\
     .grid(column=0, row=2, sticky=W, columnspan=6)
@@ -353,6 +401,85 @@ all_channels.grid(column=0, row=11, columnspan=3)
 
 favorites_channels = scrolledtext.ScrolledText(mainframe, width=33, height=15)
 favorites_channels.grid(column=3, row=11, columnspan=3)
+
+
+# функция сохранения списка избранных каналов в favorits.txt
+def save_favorites():
+    # обновляем интерфейс перед чтением содержимого (иначе get() может вернуть устаревшие данные)
+    favorites_channels.update()
+    # берем строки из правого столбца, отбрасываем пустые и дубликаты
+    lines = favorites_channels.get('1.0', END).split('\n')
+    result = []
+    seen = set()
+    for line in lines:
+        name = line.strip()
+        if name and name.upper() not in seen:
+            result.append(name)
+            seen.add(name.upper())
+
+    # сохраняем файл рядом со скриптом
+    fav_path = Path(__file__).parent / 'favorits.txt'
+    with open(fav_path, 'w', encoding='utf-8') as fav_file:
+        fav_file.write('\n'.join(result) + '\n')
+
+    return result
+
+
+# функция переноса выбранного канала из левого столбца в правый (двойной клик)
+def add_channel_to_favorites(event=None):
+    # обновляем интерфейс перед чтением (иначе index() по координатам может вернуть устаревшие данные)
+    all_channels.update()
+    # определяем строку под курсором по координатам клика
+    try:
+        line_number = int(all_channels.index(f'@{event.x},{event.y}').split('.')[0])
+    except TclError:
+        return
+    line_text = all_channels.get(f'{line_number}.0', f'{line_number}.0 lineend')
+    # отбрасываем номер вида "12.\t"
+    channel_name = line_text.split('\t', 1)[-1].strip()
+    if not channel_name:
+        return
+
+    # добавляем в правый столбец, если еще нет (сверяемся с favorits.txt как с источником истины)
+    fav_path_check = Path(__file__).parent / 'favorits.txt'
+    existing = set()
+    if fav_path_check.exists():
+        existing = {l.strip().upper() for l in fav_path_check.read_text(encoding='utf-8').splitlines()}
+    if channel_name.upper() not in existing:
+        favorites_channels.insert(END, channel_name + '\n')
+
+    # сразу сохраняем favorits.txt
+    save_favorites()
+
+
+# номер строки в правом столбце, на которой был правый клик
+fav_menu_line = None
+
+
+# функция удаления выбранной записи из правого столбца (правый клик), с сохранением файла
+def remove_channel_from_favorites():
+    if fav_menu_line is None:
+        return
+    favorites_channels.delete(f'{fav_menu_line}.0', f'{fav_menu_line}.0 lineend +1line')
+    save_favorites()
+
+
+# двойной клик по каналу слева - перенос в избранное с сохранением favorits.txt
+all_channels.bind('<Double-Button-1>', add_channel_to_favorites)
+
+# контекстное меню правого столбца: удалить запись (с сохранением favorits.txt)
+fav_menu = Menu(root, tearoff=0)
+fav_menu.add_command(label='Удалить запись', command=remove_channel_from_favorites)
+
+
+def show_fav_menu(event):
+    global fav_menu_line
+    # запоминаем строку под курсором в момент правого клика
+    fav_menu_line = int(favorites_channels.index(f'@{event.x},{event.y}').split('.')[0])
+    fav_menu.tk_popup(event.x_root, event.y_root)
+
+
+favorites_channels.bind('<Button-3>', show_fav_menu)
 
 # виджет, который при нажатии запускает функцию создания списка всех каналов
 ttk.Button(mainframe, text="Загрузить", command=dwnld_all_channel)\
