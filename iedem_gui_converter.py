@@ -167,10 +167,9 @@ def convert_playlist():
     if group_del_state_25.get():
         group_del_list.append('4K')
 
-    # получаем список избранных каналов
+    # получаем список избранных каналов (в верхнем регистре, чтобы сопоставление не зависело от регистра)
     favorites_list = favorites_channels.get('1.0', END)
-    favorites_list = favorites_list.split('\n')
-    del favorites_list[-1]
+    favorites_list = [fav.strip().upper() for fav in favorites_list.split('\n') if fav.strip()]
 
     # из вышесозданного словаря формируем новый плейлист. Также производится удаление выбранных групп (по checkbutton)
     for playlist_line_3 in json_list:
@@ -186,21 +185,26 @@ def convert_playlist():
     # формируем список избранных с получением их номера строк из вышесозданного плейлиста
     while temp_num < len(favorites_list):
         for num, val in enumerate(group_edited_list):
-            if favorites_list[temp_num].lower() in val.lower():
-                num_on_list.append(num)
-                num_on_list.append(num + 1)
+            # канал ищем только в строках #EXTINF (по ссылке совпадение ложное)
+            if val.startswith('#EXTINF') and favorites_list[temp_num] in val.upper():
+                # добавляем номер строки канала и номер следующей за ней ссылки
+                if num + 1 < len(group_edited_list):
+                    num_on_list.append(num)
+                    num_on_list.append(num + 1)
         temp_num += 1
 
     # создаем плейлист с избранными каналами или просто шапку, если пользователь не пожелал избранных
     pre_finish_fav_list = ['#EXTM3U x-tvg-url="http://epg.it999.ru/epg.xml.gz"']
-    if '' not in favorites_list:
+    if favorites_list:
         for k in num_on_list:
             pre_finish_fav_list.append(group_edited_list[k])
 
     # удаляем из созданного плейлиста избранные каналы (чтобы не было дублей), и соединяем его к избранному плейлисту
-    if '' not in favorites_list:
-        for i in sorted(num_on_list, reverse=True):
-            del group_edited_list[i]
+    if favorites_list:
+        for i in sorted(set(num_on_list), reverse=True):
+            # защита от выхода за границы списка (дублирующиеся номера индексов)
+            if 0 <= i < len(group_edited_list):
+                del group_edited_list[i]
     # del group_edited_list[0]
     finish_fav_list_both = pre_finish_fav_list + group_edited_list
 

@@ -37,16 +37,11 @@ HOLLYWOOD HD
 FAN HD
 НТВ ХИТ HD
 НТВ СЕРИАЛ
-НСТ
 ДОРАМА HD
 МИР СЕРИАЛА
 МУЗ-ТВ
 BRIDGE TV
-MEZZO LIVE HD
-MEZZO
-ШАНСОН ТВ
-МОЯ ПЛАНЕТА HD
-ИСТОРИЯ
+СТОРИЯ
 АВТО 24 HD
 ANIMAL PLANET HD
 DISCOVERY CHANNEL HD
@@ -76,10 +71,6 @@ ANI
 РЕН ТВ HD
 ЧЕ!
 ДОМАШНИЙ HD
-ТВ ЦЕНТР HD
-Ю ТВ
-КВН ТВ
-СПАС
 ЗАГОРОДНАЯ ЖИЗНЬ
 KHL HD
 МАТЧ ТВ FHD
@@ -87,18 +78,27 @@ EUROSPORT 1 HD
 РУССКАЯ НОЧЬ
 PENTHOUSE PASSION HD
 360 HD
-360 TV HD TR
+IDGE ФРЭШ HD
+BRIDGE РУССКИЙ ХИТ
+DA VINCI
+BRIDGE ЛАЙВ HD
+VF МУЛЬТФИЛЬМЫ СССР
+VF ТЕОРИЯ БОЛЬШОГО ВЗРЫВА
+VF СОЮЗМУЛЬТФИЛЬМ
+VF ФИЛЬМЫ СССР
+VHS-КА РУССКОЕ КИНО HD
+VIJU TV1000 ACTION HD
+VIJU TV1000 РУССКОЕ HD
+VIJU+ COMEDY HD
+VIJU+ SPORT HD
+NICKELODEON
+NATIONAL GEOGRAPHIC
+MTV CLASSIC
+MM USSR СКАЗКИ HD
+MM USSR ПРИКЛЮЧЕНИЯ HD
+MM USSR МУЛЬТФИЛЬМ HD
+MM USSR КОМЕДИЯ HD
+EUROPA PLUS TV HD
+EUROSPORT 2 HD
 Bridge Hits HD
 Bridge Фрэш HD
-Bridge Русский Хит
-Da Vinci
-Bridge Лайв HD
-VF Мультфильмы СССР
-VF Теория большого взрыва
-VF Союзмультфильм
-VF Фильмы СССР
-VHS-ка Русское кино HD
-Viju TV1000 Action HD
-Viju TV1000 Русское HD
-Viju+ Comedy HD
-Viju+ Sport HD
